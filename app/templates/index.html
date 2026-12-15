@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DarlTech Academy LMS</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; background: #f6f7fb; color: #111827; }
+    .card { background: #fff; padding: 18px; border-radius: 10px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    input, button { padding: 9px 12px; margin: 4px 4px 4px 0; border-radius: 6px; border: 1px solid #d1d5db; }
+    button { background: #1d4ed8; color: #fff; border: none; cursor: pointer; }
+    button.secondary { background: #4b5563; }
+    video { width: 100%; max-height: 420px; border-radius: 8px; background: #000; margin-top: 8px; }
+    .hidden { display: none; }
+    #msg { font-weight: 600; margin: 8px 0; color: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <h1>DarlTech Academy LMS</h1>
+  <div id="msg"></div>
+
+  <div id="auth-box" class="card">
+    <h3>Sign Up / Log In</h3>
+    <input id="full_name" placeholder="Full name (for signup)" />
+    <input id="email" type="email" placeholder="Email" />
+    <input id="password" type="password" placeholder="Password (8+ chars)" />
+    <div>
+      <button onclick="signup()">Sign Up</button>
+      <button class="secondary" onclick="login()">Log In</button>
+    </div>
+  </div>
+
+  <div id="user-box" class="card hidden">
+    <span id="user-info"></span>
+    <button class="secondary" onclick="logout()">Log Out</button>
+  </div>
+
+  <div id="admin-box" class="card hidden">
+    <h3>Admin: Create Course</h3>
+    <input id="c-title" placeholder="Course title" />
+    <input id="c-cohort" value="Cohort 2" placeholder="Cohort" />
+    <input id="c-fee" type="number" placeholder="Fee in Naira (e.g. 50000)" />
+    <button onclick="createCourse()">Create Course</button>
+
+    <h3>Admin: Upload Class Video</h3>
+    <input id="v-course-id" type="number" placeholder="Course ID" />
+    <input id="v-title" placeholder="Lesson title" />
+    <input id="v-file" type="file" accept=".mp4,.webm,.mov" />
+    <button onclick="uploadLesson()">Upload Video</button>
+
+    <h3>Admin: Credit Prior Deposit (e.g. Cohort 1 ₦30,000)</h3>
+    <input id="cr-email" type="email" placeholder="Student email" />
+    <input id="cr-course-id" type="number" placeholder="Course ID" />
+    <input id="cr-amount" type="number" placeholder="Amount in Naira (e.g. 30000)" />
+    <button onclick="creditDeposit()">Apply Credit</button>
+
+    <h3>Admin: Change Student Course (No-Refund Policy)</h3>
+    <input id="tr-email" type="email" placeholder="Student email" />
+    <input id="tr-from" type="number" placeholder="From Course ID" />
+    <input id="tr-to" type="number" placeholder="To Course ID" />
+    <button onclick="transferCourse()">Transfer Balance</button>
+  </div>
+
+  <div class="card">
+    <h3>Courses</h3>
+    <div id="courses"></div>
+  </div>
+
+  <div id="classroom" class="card hidden">
+    <h3 id="classroom-title">Class Videos</h3>
+    <div id="lessons"></div>
+    <video id="player" controls class="hidden"></video>
+  </div>
+
+  <script>
+    const say = (t) => document.getElementById("msg").textContent = t;
+
+    async function refreshUser() {
+      const r = await fetch("/auth/me");
+      if (r.ok) {
+        const u = await r.json();
+        document.getElementById("auth-box").classList.add("hidden");
+        document.getElementById("user-box").classList.remove("hidden");
+        document.getElementById("user-info").textContent = `Signed in as ${u.full_name} (${u.role})`;
+        document.getElementById("admin-box").classList.toggle("hidden", u.role !== "admin");
+      } else {
+        document.getElementById("auth-box").classList.remove("hidden");
+        document.getElementById("user-box").classList.add("hidden");
+        document.getElementById("admin-box").classList.add("hidden");
+      }
+      loadCourses();
+    }
+
+    async function signup() {
+      const r = await fetch("/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: document.getElementById("full_name").value,
+          email: document.getElementById("email").value,
+          password: document.getElementById("password").value,
+        }),
+      });
+      const d = await r.json();
+      say(r.ok ? "Account created!" : d.detail);
+      async function creditDeposit() {
+      const r = await fetch("/admin/enrollments/credit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          student_email: document.getElementById("cr-email").value,
+          course_id: Number(document.getElementById("cr-course-id").value),
+          amount_naira: Number(document.getElementById("cr-amount").value),
+        }),
+      });
+      const d = await r.json();
+      say(r.ok ? `Credited! Status: ${d.status}, balance left: ₦${d.balance_naira.toLocaleString()}` : d.detail);
+    }
+
+    async function transferCourse() {
+      const r = await fetch("/admin/enrollments/transfer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          student_email: document.getElementById("tr-email").value,
+          from_course_id: Number(document.getElementById("tr-from").value),
+          to_course_id: Number(document.getElementById("tr-to").value),
+        }),
+      });
+      const d = await r.json();
+      say(r.ok ? `Moved ₦${d.moved_naira.toLocaleString()}! Status: ${d.new_status}, balance: ₦${d.balance_naira.toLocaleString()}` : d.detail);
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("payment")) {
+      say(`Payment recorded (${params.get("payment")}). Total paid: ₦${Number(params.get("paid") || 0).toLocaleString()}`);
+    }
+
+    refreshUser();
+    }
+
+    async function login() {
+      const r = await fetch("/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("email").value,
+          password: document.getElementById("password").value,
+        }),
+      });
+      const d = await r.json();
+      say(r.ok ? "Logged in!" : d.detail);
+      refreshUser();
+    }
+
+    async function logout() {
+      await fetch("/auth/logout", { method: "POST" });
+      document.getElementById("classroom").classList.add("hidden");
+      say("Logged out.");
+      refreshUser();
+    }
+
+    async function createCourse() {
+      const r = await fetch("/admin/courses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: document.getElementById("c-title").value,
+          cohort: document.getElementById("c-cohort").value,
+          required_fee_naira: Number(document.getElementById("c-fee").value),
+        }),
+      });
+      const d = await r.json();
+      say(r.ok ? `Created course #${d.id}: ${d.title}` : d.detail);
+      loadCourses();
+    }
+
+    async function uploadLesson() {
+      const cid = document.getElementById("v-course-id").value;
+      const fd = new FormData();
+      fd.append("title", document.getElementById("v-title").value);
+      fd.append("video", document.getElementById("v-file").files[0]);
+      const r = await fetch(`/admin/courses/${cid}/lessons`, { method: "POST", body: fd });
+      const d = await r.json();
+      say(r.ok ? `Uploaded lesson: ${d.title}` : d.detail);
+    }
+
+    async function loadCourses() {
+      const r = await fetch("/courses");
+      const list = await r.json();
+      const el = document.getElementById("courses");
+      el.innerHTML = list.length ? "" : "<p>No courses yet.</p>";
+      list.forEach((c) => {
+        const div = document.createElement("div");
+        div.innerHTML = `<strong>#${c.id} ${c.title}</strong> (${c.cohort}) — ₦${c.required_fee_naira.toLocaleString()}
+          <button onclick="pay(${c.id})">Pay</button>
+          <button class="secondary" onclick="openClass(${c.id}, '${c.title.replace(/'/g, "")}')">Open Class</button>`;
+        el.appendChild(div);
+      });
+    }
+
+    async function pay(cid) {
+      const r = await fetch(`/courses/${cid}/pay`, { method: "POST" });
+      const d = await r.json();
+      if (d.authorization_url) window.location.href = d.authorization_url;
+      else say(d.message || d.detail);
+    }
+
+    async function openClass(cid, title) {
+      const r = await fetch(`/courses/${cid}/lessons`);
+      const d = await r.json();
+      if (!r.ok) return say(d.detail);
+      document.getElementById("classroom").classList.remove("hidden");
+      document.getElementById("classroom-title").textContent = title;
+      const box = document.getElementById("lessons");
+      box.innerHTML = d.length ? "" : "<p>No videos uploaded yet.</p>";
+      d.forEach((l) => {
+        const b = document.createElement("button");
+        b.textContent = l.title;
+        b.onclick = () => {
+          const p = document.getElementById("player");
+          p.src = l.stream_url;
+          p.classList.remove("hidden");
+          p.play();
+        };
+        box.appendChild(b);
+      });
+    }
+
+    refreshUser();
+  </script>
+</body>
+</html>
