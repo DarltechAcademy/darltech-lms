@@ -396,3 +396,67 @@ def transfer_course(
         "new_status": target.status,
         "balance_naira": max(0, (target_course.required_fee_kobo - target.amount_paid_kobo) // 100),
     }
+
+
+import hashlib
+import hmac
+import json
+from fastapi import Header, Request
+
+SCHOLARSHIP_PAYSTACK_URL = "https://paystack.shop/pay/iaw4zt9pf2"
+
+@app.get("/scholarship/pay-link")
+def scholarship_pay_link():
+    return {"url": SCHOLARSHIP_PAYSTACK_URL, "amount_naira": 50000}
+
+@app.post("/webhooks/paystack")
+async def paystack_webhook(
+    request: Request,
+    x_paystack_signature: str = Header(default=""),
+    db: Session = Depends(get_db),
+):
+    raw = await request.body()
+    expected = hmac.new(PAYSTACK_SECRET_KEY.encode("utf-8"), raw, hashlib.sha512).hexdigest()
+    if not PAYSTACK_SECRET_KEY or not hmac.compare_digest(expected, x_paystack_signature):
+        raise HTTPException(status_code=401, detail="Invalid signature.")
+
+    event = json.loads(raw.decode("utf-8"))
+    if event.get("event") != "charge.success":
+        return {"status": "ignored"}
+
+    tx = event["data"]
+    reference = tx["reference"]
+    if db.query(Payment).filter(Payment.reference == reference).first():
+        return {"status": "already_recorded"}
+
+    email = tx["customer"]["email"].strip().lower()
+    student = db.query(User).filter(User.email == email).first()
+    if not student:
+        return {"status": "no_matching_user"}
+
+    meta = tx.get("metadata") or {}
+    course_id = meta.get("course_id")
+    course = (
+        db.query(Course).filter(Course.id == int(course_id)).first()
+        if course_id
+        else db.query(Course).order_by(Course.id.asc()).first()
+    )
+    if not course:
+        return {"status": "no_course_found"}
+
+    amount_kobo = int(tx["amount"])
+    db.add(Payment(reference=reference, user_id=student.id, course_id=course.id, amount_kobo=amount_kobo))
+
+    enrollment = (
+        db.query(Enrollment)
+        .filter(Enrollment.user_id == student.id, Enrollment.course_id == course.id)
+        .first()
+    )
+    if not enrollment:
+        enrollment = Enrollment(user_id=student.id, course_id=course.id, amount_paid_kobo=0, status="pending")
+        db.add(enrollment)
+
+    enrollment.amount_paid_kobo += amount_kobo
+    enrollment.status = "active" if enrollment.amount_paid_kobo >= course.required_fee_kobo else "part_paid"
+    db.commit()
+    return {"status": enrollment.status}
