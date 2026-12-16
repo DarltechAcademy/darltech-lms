@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Studio — DarlTech Academy</title>
+  <link rel="stylesheet" href="/static/styles.css?v=8" />
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="/">
+        <span class="brand-frame">
+          <img class="brand-logo" src="/static/logo.png?v=1" alt="DarlTech Academy" />
+        </span>
+        <span class="tagline">Admin Studio</span>
+      </a>
+      <nav class="nav-links">
+        <a href="/">View Public Site</a>
+        <button class="btn outline-dark" type="button" onclick="logout()">Log Out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="kicker light">Instructor Controls</span>
+          <h2>Manage Courses, Videos &amp; Student Balances</h2>
+          <p class="muted">Create Cohort 2 courses, upload class recordings, credit prior deposits, or switch a student track.</p>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-top:20px;overflow-x:auto;">
+        <div class="section-head" style="margin-bottom:10px;">
+          <h3 style="margin:0;">Registered Students &amp; Balances</h3>
+          <button class="btn outline-dark" type="button" onclick="loadStudentsTable()">Refresh</button>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:0.88rem;text-align:left;">
+          <thead>
+            <tr style="border-bottom:1px solid #e2e8f0;color:#526077;">
+              <th style="padding:8px;">User ID</th>
+              <th style="padding:8px;">Name</th>
+              <th style="padding:8px;">Email</th>
+              <th style="padding:8px;">Role</th>
+              <th style="padding:8px;">Total Paid</th>
+              <th style="padding:8px;">Courses</th>
+            </tr>
+          </thead>
+          <tbody id="students-tbody"></tbody>
+        </table>
+      </div>
+ 
+      
+      <div class="admin-grid">
+        <div class="panel">
+          <h3 style="margin-top:0;">1. Create Course</h3>
+          <label for="c-title">Course title</label>
+          <input id="c-title" placeholder="e.g. Web Development" />
+          <label for="c-cohort">Cohort</label>
+          <input id="c-cohort" value="Cohort 2" />
+          <label for="c-fee">Fee in Naira</label>
+          <input id="c-fee" type="number" value="50000" />
+          <label for="c-logo">Course logo (PNG, JPG, WEBP, SVG)</label>
+          <input id="c-logo" type="file" accept=".png,.jpg,.jpeg,.webp,.svg" />
+          <button class="btn full" type="button" onclick="createCourse()">Create Course</button>
+        </div>
+
+         <div class="panel">
+          <h3 style="margin-top:0;">5. Publish Assignment</h3>
+          <label for="a-course-id">Course ID</label>
+          <input id="a-course-id" type="number" placeholder="1" />
+          <label for="a-title">Title</label>
+          <input id="a-title" placeholder="Build a Portfolio Page" />
+          <label for="a-desc">Instructions</label>
+          <input id="a-desc" placeholder="Push code and paste GitHub link" />
+          <label for="a-due">Due date</label>
+          <input id="a-due" placeholder="Dec 30, 2026" />
+          <button class="btn full" type="button" onclick="createAssignment()">Publish Assignment</button>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-top:0;">6. Publish Quiz</h3>
+          <label for="q-course-id">Course ID</label>
+          <input id="q-course-id" type="number" placeholder="1" />
+          <label for="q-text">Question</label>
+          <input id="q-text" placeholder="Which command pushes commits?" />
+          <label for="q-opts">Options (comma-separated)</label>
+          <input id="q-opts" placeholder="git init, git push, git status" />
+          <label for="q-ans">Correct option index (starts at 0)</label>
+          <input id="q-ans" type="number" value="1" />
+          <button class="btn full" type="button" onclick="createQuiz()">Publish Quiz</button>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-top:0;">7. Send Message</h3>
+          <label for="m-email">Recipient email (leave blank for all)</label>
+          <input id="m-email" type="email" placeholder="Optional" />
+          <label for="m-sub">Subject</label>
+          <input id="m-sub" placeholder="Cohort 2 Update" />
+          <label for="m-body">Message</label>
+          <input id="m-body" placeholder="Recorded class is now live." />
+          <button class="btn full" type="button" onclick="sendAdminMessage()">Send Message</button>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-top:0;">8. Issue Certificate</h3>
+          <label for="cert-uid">Student User ID</label>
+          <input id="cert-uid" type="number" placeholder="2" />
+          <label for="cert-cid">Course ID</label>
+          <input id="cert-cid" type="number" placeholder="1" />
+          <button class="btn full" type="button" onclick="issueCert()">Issue Certificate</button>
+        </div>
+
+
+        <div class="panel">
+          <h3 style="margin-top:0;">2. Upload Class Video</h3>
+          <label for="v-course-id">Course ID</label>
+          <input id="v-course-id" type="number" placeholder="1" />
+          <label for="v-title">Lesson title</label>
+          <input id="v-title" placeholder="Week 1 — HTML & CSS" />
+          <label for="v-file">Video file (.mp4, .webm, .mov)</label>
+          <input id="v-file" type="file" accept=".mp4,.webm,.mov" />
+          <button class="btn full" type="button" onclick="uploadVideo()">Upload Video</button>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-top:0;">3. Credit Prior Deposit</h3>
+          <label for="cr-email">Student email</label>
+          <input id="cr-email" type="email" placeholder="student@example.com" />
+          <label for="cr-course-id">Course ID</label>
+          <input id="cr-course-id" type="number" placeholder="1" />
+          <label for="cr-amount">Amount in Naira</label>
+          <input id="cr-amount" type="number" value="30000" />
+          <button class="btn full" type="button" onclick="creditDeposit()">Apply Credit</button>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-top:0;">4. Change Student Course</h3>
+          <label for="tr-email">Student email</label>
+          <input id="tr-email" type="email" placeholder="student@example.com" />
+          <label for="tr-from">From Course ID</label>
+          <input id="tr-from" type="number" placeholder="1" />
+          <label for="tr-to">To Course ID</label>
+          <input id="tr-to" type="number" placeholder="2" />
+          <button class="btn full" type="button" onclick="transferCourse()">Transfer Balance</button>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-top:0;">5. Publish Assignment</h3>
+          <label for="a-course-id">Course ID</label>
+          <input id="a-course-id" type="number" placeholder="1" />
+          <label for="a-title">Title</label>
+          <input id="a-title" placeholder="Build a Portfolio Page" />
+          <label for="a-desc">Instructions</label>
+          <input id="a-desc" placeholder="Push code and paste GitHub link" />
+          <label for="a-due">Due date</label>
+          <input id="a-due" placeholder="Dec 30, 2026" />
+          <button class="btn full" type="button" onclick="createAssignment()">Publish Assignment</button>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-top:0;">6. Publish Quiz</h3>
+          <label for="q-course-id">Course ID</label>
+          <input id="q-course-id" type="number" placeholder="1" />
+          <label for="q-text">Question</label>
+          <input id="q-text" placeholder="Which command pushes commits?" />
+          <label for="q-opts">Options (comma-separated)</label>
+          <input id="q-opts" placeholder="git init, git push, git status" />
+          <label for="q-ans">Correct option index (starts at 0)</label>
+          <input id="q-ans" type="number" value="1" />
+          <button class="btn full" type="button" onclick="createQuiz()">Publish Quiz</button>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-top:0;">7. Send Message</h3>
+          <label for="m-email">Recipient email (leave blank for all)</label>
+          <input id="m-email" type="email" placeholder="Optional" />
+          <label for="m-sub">Subject</label>
+          <input id="m-sub" placeholder="Cohort 2 Update" />
+          <label for="m-body">Message</label>
+          <input id="m-body" placeholder="Recorded class is now live." />
+          <button class="btn full" type="button" onclick="sendAdminMessage()">Send Message</button>
+        </div>
+
+        <div class="panel">
+          <h3 style="margin-top:0;">8. Issue Certificate</h3>
+          <label for="cert-uid">Student User ID</label>
+          <input id="cert-uid" type="number" placeholder="2" />
+          <label for="cert-cid">Course ID</label>
+          <input id="cert-cid" type="number" placeholder="1" />
+          <button class="btn full" type="button" onclick="issueCert()">Issue Certificate</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="hidden"></div>
+  <script src="/static/app.js?v=10"></script>
+</body>
+</html>

@@ -4,238 +4,162 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DarlTech Academy LMS</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; background: #f6f7fb; color: #111827; }
-    .card { background: #fff; padding: 18px; border-radius: 10px; margin-bottom: 16px; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
-    input, button { padding: 9px 12px; margin: 4px 4px 4px 0; border-radius: 6px; border: 1px solid #d1d5db; }
-    button { background: #1d4ed8; color: #fff; border: none; cursor: pointer; }
-    button.secondary { background: #4b5563; }
-    video { width: 100%; max-height: 420px; border-radius: 8px; background: #000; margin-top: 8px; }
-    .hidden { display: none; }
-    #msg { font-weight: 600; margin: 8px 0; color: #1d4ed8; }
-  </style>
+  <link rel="stylesheet" href="/static/styles.css?v=8" />
 </head>
 <body>
-  <h1>DarlTech Academy LMS</h1>
-  <div id="msg"></div>
-
-  <div id="auth-box" class="card">
-    <h3>Sign Up / Log In</h3>
-    <input id="full_name" placeholder="Full name (for signup)" />
-    <input id="email" type="email" placeholder="Email" />
-    <input id="password" type="password" placeholder="Password (8+ chars)" />
-    <div>
-      <button onclick="signup()">Sign Up</button>
-      <button class="secondary" onclick="login()">Log In</button>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><img class="brand-logo" src="/static/logo.png" alt="DarlTech Academy" /></div>
+      <div class="row">
+        <span id="streak-pill" class="pill">Day 1 streak</span>
+        <button id="logout-btn" class="btn alt hidden" onclick="logout()">Log Out</button>
+      </div>
     </div>
-  </div>
+  </header>
 
-  <div id="user-box" class="card hidden">
-    <span id="user-info"></span>
-    <button class="secondary" onclick="logout()">Log Out</button>
-  </div>
+  <section class="hero">
+    <div class="hero-inner">
+      <div>
+        <span class="badge">Cohort 2 Registration Open</span>
+        <h1>Build real tech skills, track every class, keep your momentum.</h1>
+        <p>Watch recorded classes anytime, tick off completed lessons, and unlock full course access right after payment confirmation.</p>
+        <div class="stats">
+          <div><strong id="stat-courses">0</strong>Courses</div>
+          <div><strong id="stat-done">0</strong>Lessons Done</div>
+          <div><strong>&#8358;50,000</strong>Cohort 2 Fee</div>
+        </div>
+      </div>
 
-  <div id="admin-box" class="card hidden">
-    <h3>Admin: Create Course</h3>
-    <input id="c-title" placeholder="Course title" />
-    <input id="c-cohort" value="Cohort 2" placeholder="Cohort" />
-    <input id="c-fee" type="number" placeholder="Fee in Naira (e.g. 50000)" />
-    <button onclick="createCourse()">Create Course</button>
+      <div id="auth-box" class="auth-box">
+        <div class="tabs">
+          <button id="tab-login" class="tab active" type="button" onclick="setMode('login')">Log In</button>
+          <button id="tab-signup" class="tab" type="button" onclick="setMode('signup')">Sign Up</button>
+        </div>
+        <div id="name-wrap" class="hidden">
+          <label for="full_name">Full name</label>
+          <input id="full_name" placeholder="Full name" />
+        </div>
+        <label for="email">Email</label>
+        <input id="email" type="email" placeholder="you@example.com" />
+        <label for="password">Password</label>
+        <input id="password" type="password" placeholder="8+ characters" />
+        <button id="auth-btn" class="btn full" type="button" onclick="submitAuth()">Log In</button>
+      </div>
 
-    <h3>Admin: Upload Class Video</h3>
-    <input id="v-course-id" type="number" placeholder="Course ID" />
-    <input id="v-title" placeholder="Lesson title" />
-    <input id="v-file" type="file" accept=".mp4,.webm,.mov" />
-    <button onclick="uploadLesson()">Upload Video</button>
+      <div id="welcome-box" class="auth-box hidden">
+        <span class="badge">Student Workspace</span>
+        <h2 id="welcome-name" style="margin:10px 0 4px;">Welcome</h2>
+        <p id="welcome-meta" style="margin:0 0 10px;color:#cbd5e1;font-size:0.86rem;"></p>
+        <div class="bar"><div id="overall-bar"></div></div>
+        <span id="overall-label" style="font-size:0.82rem;color:#cbd5e1;">0 lesson(s) completed</span>
+      </div>
+    </div>
+  </section>
 
-    <h3>Admin: Credit Prior Deposit (e.g. Cohort 1 ₦30,000)</h3>
-    <input id="cr-email" type="email" placeholder="Student email" />
-    <input id="cr-course-id" type="number" placeholder="Course ID" />
-    <input id="cr-amount" type="number" placeholder="Amount in Naira (e.g. 30000)" />
-    <button onclick="creditDeposit()">Apply Credit</button>
+  <main class="container">
+    <section class="card banner">
+      <div>
+        <h3 style="margin:0 0 4px;">Cohort 2 Scholarship Acceptance Fee — &#8358;50,000</h3>
+        <p class="muted" style="margin:0;">Pay using the <strong>same email</strong> registered here. Returning Cohort 1 students with &#8358;30,000 paid only balance &#8358;20,000.</p>
+      </div>
+      <a class="btn" href="https://paystack.shop" target="_blank" rel="noopener">Pay &#8358;50,000 on Paystack</a>
+    </section>
 
-    <h3>Admin: Change Student Course (No-Refund Policy)</h3>
-    <input id="tr-email" type="email" placeholder="Student email" />
-    <input id="tr-from" type="number" placeholder="From Course ID" />
-    <input id="tr-to" type="number" placeholder="To Course ID" />
-    <button onclick="transferCourse()">Transfer Balance</button>
-  </div>
+    <section id="classroom-card" class="card hidden">
+      <div class="row" style="justify-content:space-between;">
+        <div>
+          <h2 id="class-title" style="margin:0;">Classroom</h2>
+          <div id="course-progress" class="muted">0 of 0 done</div>
+        </div>
+        <button id="done-btn" class="btn ok hidden" type="button" onclick="toggleDone()">Mark Lesson Complete</button>
+      </div>
+      <div class="bar"><div id="course-bar"></div></div>
+      <div class="classroom">
+        <div>
+          <video id="player" controls playsinline></video>
+          <div id="now-playing" class="muted">Select a lesson to play.</div>
+        </div>
+        <div id="playlist" class="playlist"></div>
+      </div>
+    </section>
 
-  <div class="card">
-    <h3>Scholarship Acceptance Fee (₦50,000)</h3>
-    <p>Use the <strong>same email address</strong> you signed up with here so your LMS unlocks automatically.</p>
-    <a href="https://paystack.shop/pay/iaw4zt9pf2" target="_blank" rel="noopener">
-      <button type="button">Pay ₦50,000 on Paystack</button>
-    </a>
-  </div>
+    <section class="card">
+      <h2 style="margin:0 0 14px;">Available Courses</h2>
+      <div id="courses" class="grid"></div>
+    </section>
+  </main>
 
-  <div class="card">
-    <h3>Courses</h3>
-    <div id="courses"></div>
-  </div>
+  <div id="toast" class="hidden"></div>
+  <script src="/static/app.js?v=2"></script>
+</body>
+</html>
+No-Refund Policy &amp; Course Switch</strong>
+            <span>The &#8358;50,000 commitment fee is non-refundable once paid, though you can switch to another available track.</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
 
-  <div id="classroom" class="card hidden">
-    <h3 id="classroom-title">Class Videos</h3>
-    <div id="lessons"></div>
-    <video id="player" controls class="hidden"></video>
-  </div>
+  <section id="how-it-works" class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <div>
+          <span class="kicker light">How It Works</span>
+          <h2>Your Path to Success</h2>
+        </div>
+      </div>
+      <div class="steps">
+        <div class="step"><div class="step-num">1</div><h3>Choose a Track</h3><p>Pick one of the 12 Cohort 2 tracks that matches your goal.</p></div>
+        <div class="step"><div class="step-num">2</div><h3>Create Account &amp; Pay</h3><p>Sign up here first, then pay the &#8358;50,000 fee with the same email.</p></div>
+        <div class="step"><div class="step-num">3</div><h3>Watch &amp; Build</h3><p>Stream uploaded class videos and mark each lesson complete.</p></div>
+        <div class="step"><div class="step-num">4</div><h3>Finish &amp; Certify</h3><p>Complete your track project to earn your DarlTech certificate.</p></div>
+      </div>
+    </div>
+  </section>
 
-  <script>
-    const say = (t) => document.getElementById("msg").textContent = t;
+  <section id="faq" class="section white">
+    <div class="wrap faq-grid">
+      <div>
+        <span class="kicker light">Frequently Asked Questions</span>
+        <h2>Have Questions? We Have Answers</h2>
+        <details><summary>Can I apply if I have no prior tech experience?</summary><p>Yes. Beginner tracks start from fundamentals before moving into weekly project builds.</p></details>
+        <details><summary>How long does each track run?</summary><p>Tracks run between 8 and 12 weeks depending on whether you pick Graphics Design, UI/UX, or engineering tracks.</p></details>
+        <details><summary>I paid &#8358;30,000 in Cohort 1 and put my course on hold. What do I pay now?</summary><p>Cohort 2 commitment fee is &#8358;50,000, so you only balance &#8358;20,000 and the admin team credits your prior &#8358;30,000.</p></details>
+        <details><summary>Is the &#8358;50,000 commitment fee refundable?</summary><p>No. DarlTech Academy has a no-refund policy, but you can request a change of course to another track.</p></details>
+        <details><summary>Do I get a certificate after completing my track?</summary><p>Yes, students who finish their lessons and capstone project receive a certificate of completion.</p></details>
+      </div>
+      <div class="help-box">
+        <h3 style="margin-top:0;color:#0a1f44;">Need help with payment or track switching?</h3>
+        <p class="muted" style="margin-bottom:16px;">Reach out to the DarlTech Academy team with your registered email address and payment receipt.</p>
+        <a class="btn full" href="#scholarship">Go to Payment Section</a>
+      </div>
+    </div>
+  </section>
 
-    async function refreshUser() {
-      const r = await fetch("/auth/me");
-      if (r.ok) {
-        const u = await r.json();
-        document.getElementById("auth-box").classList.add("hidden");
-        document.getElementById("user-box").classList.remove("hidden");
-        document.getElementById("user-info").textContent = `Signed in as ${u.full_name} (${u.role})`;
-        document.getElementById("admin-box").classList.toggle("hidden", u.role !== "admin");
-      } else {
-        document.getElementById("auth-box").classList.remove("hidden");
-        document.getElementById("user-box").classList.add("hidden");
-        document.getElementById("admin-box").classList.add("hidden");
-      }
-      loadCourses();
-    }
+  <footer class="footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <span class="brand-frame"><img class="brand-logo" src="/static/logo.png?v=1" alt="DarlTech Academy" /></span>
+          <span>Do Extraordinary Things</span>
+        </div>
+        <div class="nav-links">
+          <a style="color:#cbd5e1;" href="#courses">Courses</a>
+          <a style="color:#cbd5e1;" href="#scholarship">Scholarship</a>
+          <a style="color:#cbd5e1;" href="#how-it-works">How It Works</a>
+          <a style="color:#cbd5e1;" href="#faq">FAQ</a>
+          <a style="color:#94a3b8;" href="/admin">Admin</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 DarlTech Academy. All rights reserved.</span>
+        <span>Practical tech training &amp; recorded LMS classes.</span>
+      </div>
+    </div>
+  </footer>
 
-    async function signup() {
-      const r = await fetch("/auth/signup", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          full_name: document.getElementById("full_name").value,
-          email: document.getElementById("email").value,
-          password: document.getElementById("password").value,
-        }),
-      });
-      const d = await r.json();
-      say(r.ok ? "Account created!" : d.detail);
-      async function creditDeposit() {
-      const r = await fetch("/admin/enrollments/credit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          student_email: document.getElementById("cr-email").value,
-          course_id: Number(document.getElementById("cr-course-id").value),
-          amount_naira: Number(document.getElementById("cr-amount").value),
-        }),
-      });
-      const d = await r.json();
-      say(r.ok ? `Credited! Status: ${d.status}, balance left: ₦${d.balance_naira.toLocaleString()}` : d.detail);
-    }
-
-    async function transferCourse() {
-      const r = await fetch("/admin/enrollments/transfer", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          student_email: document.getElementById("tr-email").value,
-          from_course_id: Number(document.getElementById("tr-from").value),
-          to_course_id: Number(document.getElementById("tr-to").value),
-        }),
-      });
-      const d = await r.json();
-      say(r.ok ? `Moved ₦${d.moved_naira.toLocaleString()}! Status: ${d.new_status}, balance: ₦${d.balance_naira.toLocaleString()}` : d.detail);
-    }
-
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("payment")) {
-      say(`Payment recorded (${params.get("payment")}). Total paid: ₦${Number(params.get("paid") || 0).toLocaleString()}`);
-    }
-
-    refreshUser();
-    }
-
-    async function login() {
-      const r = await fetch("/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: document.getElementById("email").value,
-          password: document.getElementById("password").value,
-        }),
-      });
-      const d = await r.json();
-      say(r.ok ? "Logged in!" : d.detail);
-      refreshUser();
-    }
-
-    async function logout() {
-      await fetch("/auth/logout", { method: "POST" });
-      document.getElementById("classroom").classList.add("hidden");
-      say("Logged out.");
-      refreshUser();
-    }
-
-    async function createCourse() {
-      const r = await fetch("/admin/courses", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: document.getElementById("c-title").value,
-          cohort: document.getElementById("c-cohort").value,
-          required_fee_naira: Number(document.getElementById("c-fee").value),
-        }),
-      });
-      const d = await r.json();
-      say(r.ok ? `Created course #${d.id}: ${d.title}` : d.detail);
-      loadCourses();
-    }
-
-    async function uploadLesson() {
-      const cid = document.getElementById("v-course-id").value;
-      const fd = new FormData();
-      fd.append("title", document.getElementById("v-title").value);
-      fd.append("video", document.getElementById("v-file").files[0]);
-      const r = await fetch(`/admin/courses/${cid}/lessons`, { method: "POST", body: fd });
-      const d = await r.json();
-      say(r.ok ? `Uploaded lesson: ${d.title}` : d.detail);
-    }
-
-    async function loadCourses() {
-      const r = await fetch("/courses");
-      const list = await r.json();
-      const el = document.getElementById("courses");
-      el.innerHTML = list.length ? "" : "<p>No courses yet.</p>";
-      list.forEach((c) => {
-        const div = document.createElement("div");
-        div.innerHTML = `<strong>#${c.id} ${c.title}</strong> (${c.cohort}) — ₦${c.required_fee_naira.toLocaleString()}
-          <button onclick="pay(${c.id})">Pay</button>
-          <button class="secondary" onclick="openClass(${c.id}, '${c.title.replace(/'/g, "")}')">Open Class</button>`;
-        el.appendChild(div);
-      });
-    }
-
-    async function pay(cid) {
-      const r = await fetch(`/courses/${cid}/pay`, { method: "POST" });
-      const d = await r.json();
-      if (d.authorization_url) window.location.href = d.authorization_url;
-      else say(d.message || d.detail);
-    }
-
-    async function openClass(cid, title) {
-      const r = await fetch(`/courses/${cid}/lessons`);
-      const d = await r.json();
-      if (!r.ok) return say(d.detail);
-      document.getElementById("classroom").classList.remove("hidden");
-      document.getElementById("classroom-title").textContent = title;
-      const box = document.getElementById("lessons");
-      box.innerHTML = d.length ? "" : "<p>No videos uploaded yet.</p>";
-      d.forEach((l) => {
-        const b = document.createElement("button");
-        b.textContent = l.title;
-        b.onclick = () => {
-          const p = document.getElementById("player");
-          p.src = l.stream_url;
-          p.classList.remove("hidden");
-          p.play();
-        };
-        box.appendChild(b);
-      });
-    }
-
-    refreshUser();
-  </script>
+  <div id="toast" class="hidden"></div>
+  <script src="/static/app.js?v=9"></script>
 </body>
 </html>

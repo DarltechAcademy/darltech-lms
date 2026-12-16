@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Dashboard — DarlTech Academy</title>
+  <link rel="stylesheet" href="/static/dashboard.css?v=11" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div>
+        <div class="brand-block">
+          <div class="logo-crop">
+            <img src="/static/logo.png?v=1" alt="DarlTech Academy" />
+          </div>
+          <p class="brand-tagline">Do Extraordinary Things</p>
+        </div>
+
+        <nav class="side-nav">
+          <button class="nav-btn active" data-tab="overview" onclick="switchTab('overview', this)">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/></svg>
+              Dashboard
+            </span>
+          </button>
+          <button class="nav-btn" data-tab="courses" onclick="switchTab('courses', this)">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5z"/><path d="M6 19h14"/></svg>
+              My Course
+            </span>
+          </button>
+          <button class="nav-btn" data-tab="community" onclick="switchTab('community', this)">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 19c0-3 3-5 6.5-5s6.5 2 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17.5 14c2.3 0 4 1.3 4 3.5"/></svg>
+              Community
+            </span>
+          </button>
+          <button class="nav-btn" data-tab="assignments" onclick="switchTab('assignments', this)">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h4"/></svg>
+              Assignments
+            </span>
+          </button>
+          <button class="nav-btn" data-tab="quizzes" onclick="switchTab('quizzes', this)">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 1-1 1.7M12 17h.01"/></svg>
+              Quizzes
+            </span>
+          </button>
+          <button class="nav-btn" data-tab="projects" onclick="switchTab('projects', this)">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>
+              Projects
+            </span>
+          </button>
+          <button class="nav-btn" data-tab="certificates" onclick="switchTab('certificates', this)">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="5"/><path d="M9 14l-1.5 7 4.5-2.5 4.5 2.5L15 14"/></svg>
+              Certificates
+            </span>
+          </button>
+          <button class="nav-btn" data-tab="messages" onclick="switchTab('messages', this)">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+              Messages
+            </span>
+            <span class="badge-count">2</span>
+          </button>
+          <button class="nav-btn" data-tab="profile" onclick="switchTab('profile', this)">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 14.5-4 16 0"/></svg>
+              Profile
+            </span>
+          </button>
+          <button class="nav-btn" data-tab="settings" onclick="switchTab('settings', this)">
+            <span class="nav-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3"/></svg>
+              Settings
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      <button class="logout-btn" type="button" onclick="logout()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+        Log Out
+      </button>
+    </aside>
+
+    <div class="content-col">
+      <header class="topbar">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="search-input" type="search" placeholder="Search anything..." oninput="filterCourses()" />
+        </div>
+        <div class="topbar-right">
+          <button class="bell" type="button" onclick="toast('No new notifications.')" aria-label="Notifications">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          </button>
+          <div class="profile">
+            <div id="user-avatar" class="avatar">ST</div>
+            <span id="user-name">Student</span>
+            <span style="color:#64748b;font-size:0.75rem;">&#9662;</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="page">
+        <div class="welcome-bar">
+          <div>
+            <h1 id="welcome-title">Welcome back!</h1>
+            <p>Keep learning. Keep growing. You're doing great!</p>
+          </div>
+          <button class="btn btn-red" type="button" onclick="continueLearning()">Continue Learning &rarr;</button>
+        </div>
+
+        <section id="tab-overview">
+          <div class="upper-grid">
+            <div class="upper-left">
+              <div class="card featured-card">
+                <div id="featured-thumb" class="course-box">&lt;/&gt;</div>
+                <div class="featured-info">
+                  <h2 id="featured-title">Web Development Fundamentals</h2>
+                  <p id="featured-sub" class="featured-meta">In Progress &bull; 0% Complete</p>
+                  <div class="track-bar"><div id="featured-bar"></div></div>
+                  <button class="btn btn-navy" type="button" onclick="continueLearning()">Continue Course &rarr;</button>
+                </div>
+              </div>
+
+              <div class="mini-stats">
+                <div class="stat-tile">
+                  <div class="icon-sq bg-blue">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                  </div>
+                  <div id="stat-lessons" class="stat-val">0</div>
+                  <div class="stat-lbl">Lessons</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="icon-sq bg-green">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 13l4 4L19 7"/></svg>
+                  </div>
+                  <div class="stat-val">2</div>
+                  <div class="stat-lbl">Assignments</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="icon-sq bg-amber">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>
+                  </div>
+                  <div class="stat-val">1</div>
+                  <div class="stat-lbl">Project</div>
+                </div>
+                <div class="stat-tile">
+                  <div class="icon-sq bg-red">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h6"/></svg>
+                  </div>
+                  <div class="stat-val">0</div>
+                  <div class="stat-lbl">Certificates</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card progress-card">
+              <h3>Your Progress</h3>
+              <div class="donut-wrap">
+                <svg viewBox="0 0 124 124">
+                  <circle cx="62" cy="62" r="49" fill="none" stroke="#e4ebf5" stroke-width="11" />
+                  <circle id="ring-stroke" cx="62" cy="62" r="49" fill="none" stroke="#e53531" stroke-width="11" stroke-linecap="round" stroke-dasharray="307.9" stroke-dashoffset="307.9" />
+                </svg>
+                <div id="ring-pct" class="donut-num">0%</div>
+              </div>
+              <div class="check-list">
+                <div class="check-row"><span>&#10003; Lessons</span><strong id="prog-lessons">0 / 0</strong></div>
+                <div class="check-row"><span>&#10003; Assignments</span><strong>2 / 3</strong></div>
+                <div class="check-row"><span>&#10003; Project</span><strong>0 / 1</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lower-grid">
+            <div class="card">
+              <div class="card-title-row">
+                <h3>Community</h3>
+                <button class="view-link" type="button" onclick="openTabByName('community')">View All &rarr;</button>
+              </div>
+              <div class="feed-row">
+                <div class="feed-main">
+                  <div class="icon-sq bg-red">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+                  </div>
+                  <div>
+
+
+        <section id="tab-courses" class="hidden">
+          <div id="classroom-card" class="card hidden" style="margin-bottom:16px;">
+            <div class="card-title-row">
+              <div>
+                <h3 id="class-title">Classroom</h3>
+                <span id="course-progress" class="muted">0 of 0 lessons completed</span>
+              </div>
+              <button id="done-btn" class="btn btn-ok hidden" type="button" onclick="toggleDone()">Mark Lesson Complete</button>
+            </div>
+            <div class="track-bar"><div id="course-bar"></div></div>
+            <div class="classroom">
+              <div>
+                <video id="player" controls playsinline></video>
+                <p id="now-playing" class="muted" style="margin-top:8px;">Pick a lesson from the playlist.</p>
+              </div>
+              <div id="playlist" class="playlist"></div>
+            </div>
+          </div>
+          <div id="courses-grid" class="courses-grid"></div>
+        </section>
+
+        <section id="tab-extra" class="card hidden">
+          <h2 id="extra-title" style="margin-top:0;color:#0c2146;">Section</h2>
+          <p id="extra-body" class="muted"></p>
+        </section>
+      </main>
+    </div>
+  </div>
+  <div id="toast" class="hidden"></div>
+  <script src="/static/dashboard.js?v=20"></script>
+</body>
+</html>

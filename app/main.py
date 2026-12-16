@@ -6,11 +6,12 @@ from pathlib import Path
 import httpx
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Response, UploadFile
+from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.auth import COOKIE_NAME, get_current_user, hash_password, sign_user_id, verify_password
+from app.auth import read_user_id, COOKIE_NAME, get_current_user, hash_password, sign_user_id, verify_password
 from app.database import Course, Enrollment, Lesson, Payment, User, get_db, init_db
 
 load_dotenv()
@@ -18,11 +19,16 @@ init_db()
 
 PAYSTACK_SECRET_KEY = os.getenv("PAYSTACK_SECRET_KEY", "")
 BASE_URL = os.getenv("BASE_URL", "http://127.0.0.1:8000")
+LOGO_DIR = Path("uploads/course_logos")
+LOGO_DIR.mkdir(parents=True, exist_ok=True)
+ALLOWED_LOGO_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".svg"}
 UPLOAD_DIR = Path("uploads/videos")
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 ALLOWED_VIDEO_EXTS = {".mp4", ".webm", ".mov"}
 
 app = FastAPI(title="DarlTech Academy LMS")
+app.mount("/course-logos", StaticFiles(directory=str(LOGO_DIR)), name="course-logos")
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
 
 def require_admin(user: User = Depends(get_current_user)) -> User:
     if user.role != "admin":
@@ -97,22 +103,35 @@ def list_courses(db: Session = Depends(get_db)):
             "title": c.title,
             "cohort": c.cohort,
             "required_fee_naira": c.required_fee_kobo // 100,
+            "logo_url": f"/course-logos/{c.logo_filename}" if c.logo_filename else None,
         }
         for c in courses
     ]
 
 @app.post("/admin/courses")
 def create_course(
-    payload: CoursePayload,
+    title: str = Form(...),
+    cohort: str = Form("Cohort 2"),
+    required_fee_naira: int = Form(...),
+    logo: UploadFile | None = File(default=None),
     admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ):
-    if payload.required_fee_naira <= 0:
+    if required_fee_naira <= 0:
         raise HTTPException(status_code=400, detail="Fee must be greater than zero.")
+    logo_filename = None
+    if logo and logo.filename:
+        ext = Path(logo.filename).suffix.lower()
+        if ext not in ALLOWED_LOGO_EXTS:
+            raise HTTPException(status_code=400, detail="Logo must be PNG, JPG, WEBP, or SVG.")
+        logo_filename = f"logo_{secrets.token_hex(8)}{ext}"
+        with (LOGO_DIR / logo_filename).open("wb") as buf:
+            shutil.copyfileobj(logo.file, buf)
     course = Course(
-        title=payload.title.strip(),
-        cohort=payload.cohort.strip(),
-        required_fee_kobo=payload.required_fee_naira * 100,
+        title=title.strip(),
+        cohort=cohort.strip(),
+        required_fee_kobo=required_fee_naira * 100,
+        logo_filename=logo_filename,
     )
     db.add(course)
     db.commit()
@@ -122,6 +141,7 @@ def create_course(
         "title": course.title,
         "cohort": course.cohort,
         "required_fee_naira": course.required_fee_kobo // 100,
+        "logo_url": f"/course-logos/{course.logo_filename}" if course.logo_filename else None,
     }
 
 @app.post("/admin/courses/{course_id}/lessons")
@@ -460,3 +480,50 @@ async def paystack_webhook(
     enrollment.status = "active" if enrollment.amount_paid_kobo >= course.required_fee_kobo else "part_paid"
     db.commit()
     return {"status": enrollment.status}
+
+
+@app.get("/admin")
+def admin_page(user: User = Depends(get_current_user)):
+    if user.role != "admin":
+        return RedirectResponse(url="/", status_code=303)
+    return FileResponse("app/templates/admin.html")
+
+
+@app.get("/dashboard")
+def student_dashboard(request: Request, db: Session = Depends(get_db)):
+    token = request.cookies.get(COOKIE_NAME)
+    user_id = read_user_id(token) if token else None
+    if user_id is None or not db.query(User).filter(User.id == user_id).first():
+        return RedirectResponse(url="/", status_code=303)
+    return FileResponse("app/templates/dashboard.html")
+
+@app.get("/student/courses")
+def student_courses(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    courses = db.query(Course).order_by(Course.id.desc()).all()
+    enrollments = {
+        e.course_id: e
+        for e in db.query(Enrollment).filter(Enrollment.user_id == user.id).all()
+    }
+    items = []
+    for c in courses:
+        enr = enrollments.get(c.id)
+        paid_kobo = enr.amount_paid_kobo if enr else 0
+        balance_kobo = max(0, c.required_fee_kobo - paid_kobo)
+        unlocked = user.role == "admin" or (enr is not None and enr.status == "active")
+        status = "active" if unlocked else (enr.status if enr else "locked")
+        lesson_count = db.query(Lesson).filter(Lesson.course_id == c.id).count()
+        items.append(
+            {
+                "id": c.id,
+                "title": c.title,
+                "cohort": c.cohort,
+                "logo_url": f"/course-logos/{c.logo_filename}" if c.logo_filename else None,
+                "required_fee_naira": c.required_fee_kobo // 100,
+                "paid_naira": paid_kobo // 100,
+                "balance_naira": balance_kobo // 100,
+                "status": status,
+                "unlocked": unlocked,
+                "lesson_count": lesson_count,
+            }
+        )
+    return items
